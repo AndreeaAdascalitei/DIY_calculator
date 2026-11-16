@@ -13,9 +13,7 @@ class YourOwnCalculatorScreen extends StatefulWidget {
 }
 
 class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
-  final preCalculate = ValueNotifier<String>("");
-  bool isDecimalUsed = false;
-  bool isLastOperand = false;
+  final preCalculate = ValueNotifier<String>("0");
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +35,7 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
                     valueListenable: preCalculate,
                     builder: (context, preCalculate, child) {
                       return Text(
-                        preCalculate.isEmpty ? "0" : preCalculate,
+                        preCalculate == "0" ? "0" : preCalculate,
                         style: TextStyle(
                           fontSize: 48,
                           fontWeight: FontWeight.bold,
@@ -70,7 +68,7 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
     );
   }
 
-  bool isLastCharacterOperand(value) {
+  bool isCharacterOperand(value) {
     if (value == Btn.per) return true;
     if (value == Btn.multiply) return true;
     if (value == Btn.divide) return true;
@@ -81,49 +79,59 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
   }
 
   void onButtonTap(String value) {
-    // ----- -----
-    // ----- -----
-    // ----- -----
-    var lastCharacter = preCalculate.value.isEmpty
-        ? "0"
-        : preCalculate.value[max(0, preCalculate.value.length - 1)];
+    var lastCharacter =
+        preCalculate.value[max(0, preCalculate.value.length - 1)];
+    final currentNumber = RegExp(r'[\d.]*$')
+        .firstMatch(preCalculate.value)!
+        .group(0)!;
 
-    // ----- DOT checking -----
-    if (value == Btn.dot) {
-      if (isDecimalUsed) return;
-      if (preCalculate.value.isEmpty) return;
-      if (isLastCharacterOperand(lastCharacter)) return;
-      isDecimalUsed = true;
-    }
-
-    //
     //----- CLEAR everything -----
     if (value == Btn.clr) {
-      preCalculate.value = "";
-      isDecimalUsed = false;
-      isLastOperand = false;
-
+      preCalculate.value = "0";
       return;
     }
 
     // ----- DELETE last character -----
     if (value == Btn.del) {
-      if (lastCharacter == Btn.dot) {
-        isDecimalUsed = false;
-      }
-
-      if (isLastCharacterOperand(lastCharacter)) {
-        isLastOperand = false;
-      }
-
-      preCalculate.value = preCalculate.value.substring(
-        0,
-        max(0, preCalculate.value.length - 1),
-      );
-
+      preCalculate.value = preCalculate.value.length <= 1
+          ? "0"
+          : preCalculate.value.substring(0, preCalculate.value.length - 1);
       return;
     }
 
+    // ----- CALCULATE -----
+    if (value == Btn.calculate) {
+      //TODO calculate
+      return;
+    }
+
+    // ----- DECIMAL checking -----
+    if (value == Btn.dot) {
+      if (currentNumber.contains('.')) return;
+      preCalculate.value = currentNumber.isEmpty
+          ? '${preCalculate.value}0.'
+          : '${preCalculate.value}.';
+      return;
+    }
+
+    // ----- OPERATOR -----
+    if (isCharacterOperand(value) &&
+        (lastCharacter == Btn.dot || isCharacterOperand(lastCharacter))) {
+      // delete the '.' or operator
+      preCalculate.value = preCalculate.value.substring(
+        0,
+        preCalculate.value.length - 1,
+      );
+    }
+
+    // ----- DIGIT of current number -----
+    if ((currentNumber == "0") && (preCalculate.value != "0")) {
+      // delete the lonely '0' so we don't have 2+07
+      preCalculate.value = preCalculate.value.substring(
+        0,
+        preCalculate.value.length - 1,
+      );
+    }
     preCalculate.value += value;
   }
 
