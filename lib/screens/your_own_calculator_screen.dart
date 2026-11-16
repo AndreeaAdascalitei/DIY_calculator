@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'dart:math';
+
 import '../utilities/button_values.dart';
 
 class YourOwnCalculatorScreen extends StatefulWidget {
@@ -11,7 +13,7 @@ class YourOwnCalculatorScreen extends StatefulWidget {
 }
 
 class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
-  String preCalculate = "";
+  final preCalculate = ValueNotifier<String>("");
   bool isDecimalUsed = false;
   bool isLastOperand = false;
 
@@ -31,10 +33,18 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
                 child: Container(
                   alignment: Alignment.bottomRight,
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    preCalculate.isEmpty ? "0" : preCalculate,
-                    style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.end,
+                  child: ValueListenableBuilder(
+                    valueListenable: preCalculate,
+                    builder: (context, preCalculate, child) {
+                      return Text(
+                        preCalculate.isEmpty ? "0" : preCalculate,
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.end,
+                      );
+                    },
                   ),
                 ),
               ),
@@ -60,6 +70,78 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
     );
   }
 
+  bool isLastCharacterOperand(value) {
+    if (value == Btn.per) return true;
+    if (value == Btn.multiply) return true;
+    if (value == Btn.divide) return true;
+    if (value == Btn.add) return true;
+    if (value == Btn.subtract) return true;
+
+    return false;
+  }
+
+  void onButtonTap(String value) {
+    // ----- -----
+    // ----- -----
+    // ----- -----
+    var lastCharacter = preCalculate.value.isEmpty
+        ? "0"
+        : preCalculate.value[max(0, preCalculate.value.length - 1)];
+
+    // ----- DOT checking -----
+    if (value == Btn.dot) {
+      if (isDecimalUsed) return;
+      if (preCalculate.value.isEmpty) return;
+      if (isLastCharacterOperand(lastCharacter)) return;
+      isDecimalUsed = true;
+    }
+
+    //
+    //----- CLEAR everything -----
+    if (value == Btn.clr) {
+      preCalculate.value = "";
+      isDecimalUsed = false;
+      isLastOperand = false;
+
+      return;
+    }
+
+    // ----- DELETE last character -----
+    if (value == Btn.del) {
+      if (lastCharacter == Btn.dot) {
+        isDecimalUsed = false;
+      }
+
+      if (isLastCharacterOperand(lastCharacter)) {
+        isLastOperand = false;
+      }
+
+      preCalculate.value = preCalculate.value.substring(
+        0,
+        max(0, preCalculate.value.length - 1),
+      );
+
+      return;
+    }
+
+    preCalculate.value += value;
+  }
+
+  Color getButtonColor(value) {
+    return [Btn.del, Btn.clr].contains(value)
+        ? Colors.blueGrey
+        : [
+            Btn.per,
+            Btn.multiply,
+            Btn.add,
+            Btn.subtract,
+            Btn.divide,
+            Btn.calculate,
+          ].contains(value)
+        ? Colors.orange
+        : Colors.black87;
+  }
+
   Widget buildButton(String value) {
     return Padding(
       padding: const EdgeInsets.all(4.0),
@@ -81,39 +163,5 @@ class _YourOwnCalculatorScreenState extends State<YourOwnCalculatorScreen> {
         ),
       ),
     );
-  }
-
-  void onButtonTap(String value) {
-    // no1 op no2
-    // 1 + 2
-
-    if (value == Btn.del) {
-      setState(() {
-        preCalculate = "";
-        isDecimalUsed = false;
-        isLastOperand = false;
-      });
-
-      return;
-    }
-
-    setState(() {
-      preCalculate += value;
-    });
-  }
-
-  Color getButtonColor(value) {
-    return [Btn.del, Btn.clr].contains(value)
-        ? Colors.blueGrey
-        : [
-            Btn.per,
-            Btn.multiply,
-            Btn.add,
-            Btn.subtract,
-            Btn.divide,
-            Btn.calculate,
-          ].contains(value)
-        ? Colors.orange
-        : Colors.black87;
   }
 }
